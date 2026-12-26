@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hafal Mufradat</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:sans-serif;background:#f3f7f4;color:#173226}
+header{background:#146c4a;color:#fff;padding:16px;font-size:20px;font-weight:bold;position:sticky;top:0}
+main{padding:16px;max-width:600px;margin:auto}
+button{font:inherit;color:inherit;border:0;border-radius:14px;background:#fff;box-shadow:0 2px 6px #0002;padding:14px;width:100%;cursor:pointer}
+.btn{margin-top:10px}
+.utama{background:#146c4a;color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kartu{background:#fff;border-radius:16px;box-shadow:0 2px 6px #0002;padding:14px;text-align:center}
+.ikon{font-size:56px}
+.arab{font-size:30px;direction:rtl;line-height:1.8}
+.cerita{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px}
+.benar{background:#bdebc9}
+.salah{background:#f8c4c4}
+.kecil{color:#5b7267;font-size:14px}
+</style>
+</head>
+<body>
+<header id="judul"></header>
+<main id="isi"></main>
+<script>
+// ===== DATA: ganti / tambah bab di sini =====
+// kata: [gambar, arab, indonesia]   cerita: [arab, indonesia]
+const BAB = [
+ {nama:"Contoh 1: Di Kelas", kata:[
+  ["📖","كِتَابٌ","buku"],["🖊️","قَلَمٌ","pena"],["🚪","بَابٌ","pintu"],
+  ["🪑","كُرْسِيٌّ","kursi"],["🏫","مَدْرَسَةٌ","sekolah"],["👨‍🏫","مُدَرِّسٌ","guru"]],
+  cerita:[["هٰذِهِ مَدْرَسَةٌ.","Ini sekolah."],["هٰذَا مُدَرِّسٌ.","Ini seorang guru."],
+  ["الْكِتَابُ وَالْقَلَمُ عَلَى الْكُرْسِيِّ.","Buku dan pena ada di atas kursi."]]},
+ {nama:"Contoh 2: Kegiatan", kata:[
+  ["📚","يَقْرَأُ","membaca"],["✍️","يَكْتُبُ","menulis"],["🍽️","يَأْكُلُ","makan"],
+  ["🥤","يَشْرَبُ","minum"],["😴","يَنَامُ","tidur"],["🚶","يَمْشِي","berjalan"]],
+  cerita:[["أَحْمَدُ يَأْكُلُ وَيَشْرَبُ.","Ahmad makan dan minum."],
+  ["ثُمَّ يَقْرَأُ وَيَكْتُبُ.","Lalu dia membaca dan menulis."],
+  ["ثُمَّ يَنَامُ.","Kemudian dia tidur."]]}
+];
+// ===== PROGRAM =====
+const $ = document.getElementById("isi");
+let soal = [], no = 0, skor = 0;
+const acak = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]} return a };
+function baca(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function simpan(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function judul(t){document.getElementById("judul").textContent=t;scrollTo(0,0)}
+function tombol(teks,aksi,kelas){const b=document.createElement("button");b.className="btn "+(kelas||"");b.innerHTML=teks;b.onclick=aksi;$.appendChild(b);return b}
+const ke = h => location.hash = h;
+
+function beranda(){
+  judul("Hafal Mufradat"); $.innerHTML="";
+  BAB.forEach((b,i)=>{const n=baca("skor"+i);
+    tombol(`<b>${b.nama}</b><br><span class="kecil">${b.kata.length} kata${n===null?"":" · nilai terbaik "+n}</span>`,()=>ke("bab-"+i))});
+}
+function menu(i){
+  judul(BAB[i].nama); $.innerHTML="";
+  tombol("🗂️ Kosa Kata",()=>ke("kata-"+i));
+  tombol("📜 Cerita",()=>ke("cerita-"+i));
+  tombol("📝 Tes: Arab → Indonesia",()=>ke("tes-"+i+"-ai"),"utama");
+  tombol("📝 Tes: Indonesia → Arab",()=>ke("tes-"+i+"-ia"),"utama");
+  tombol("← Kembali",()=>ke(""));
+}
+function kata(i){
+  judul("Kosa Kata");
+  $.innerHTML='<div class="grid">'+BAB[i].kata.map(k=>`<div class="kartu"><div class="ikon">${k[0]}</div><div class="arab">${k[1]}</div><div>${k[2]}</div></div>`).join("")+'</div>';
+  tombol("← Kembali",()=>ke("bab-"+i));
+}
+function cerita(i){
+  judul("Cerita"); $.innerHTML=BAB[i].cerita.map(c=>`<div class="cerita"><div class="arab">${c[0]}</div><div>${c[1]}</div></div>`).join("");
+  tombol("← Kembali",()=>ke("bab-"+i));
+}
+function tes(i,arah){ soal=acak(BAB[i].kata); no=0; skor=0; tanya(i,arah) }
+function tanya(i,arah){
+  $.innerHTML="";
+  if(no>=soal.length){
+    const nilai=Math.round(skor/soal.length*100);
+    if(nilai>Number(baca("skor"+i)||-1)) simpan("skor"+i,nilai);
+    judul("Hasil");
+    $.innerHTML=`<div class="kartu"><div class="ikon">${nilai>=80?"🌟":"💪"}</div><h2>${nilai}</h2>Benar ${skor} dari ${soal.length}</div>`;
+    tombol("Ulangi",()=>tes(i,arah),"utama"); tombol("← Kembali",()=>ke("bab-"+i)); return;
+  }
+  const q=soal[no], dari=arah==="ai"?1:2, jadi=arah==="ai"?2:1;
+  judul(`Soal ${no+1} / ${soal.length}`);
+  $.innerHTML=`<div class="kartu"><div class="${dari===1?"arab":""}" style="font-size:34px">${q[dari]}</div></div>`;
+  const pilihan=acak([q,...acak(BAB[i].kata.filter(k=>k!==q)).slice(0,3)]);
+  let dijawab=false; const semua=[];
+  pilihan.forEach((p,x)=>{
+    const b=tombol(`${"ABCD"[x]}. <span class="${jadi===1?"arab":""}">${p[jadi]}</span>`,()=>{
+      if(dijawab) return; dijawab=true;
+      if(p===q) skor++; else b.classList.add("salah");
+      semua[pilihan.indexOf(q)].classList.add("benar");
+      const lanjut=tombol(`${q[0]} Lanjut →`,()=>{no++;tanya(i,arah)},"utama");
+      lanjut.scrollIntoView({block:"nearest"});
+    });
+    semua.push(b);
+  });
+  tombol("Keluar tes",()=>ke("bab-"+i));
+}
+function rute(){
+  const [h,i,arah]=location.hash.slice(1).split("-");
+  if(h==="bab") menu(+i); else if(h==="kata") kata(+i); else if(h==="cerita") cerita(+i);
+  else if(h==="tes") tes(+i,arah); else beranda();
+}
+onhashchange=rute; rute();
+</script>
+</body>
+</html>
